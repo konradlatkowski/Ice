@@ -145,9 +145,9 @@ final class AppState: ObservableObject {
             else {
                 return
             }
-            Task.detached {
+            Task.detached { [configurations = self.settingsManager.menuBarFoldersSettingsManager.configurations, imageCache = self.imageCache] in
                 if ScreenCapture.cachedCheckPermissions(reset: true) {
-                    await self.imageCache.updateCacheWithoutChecks(sections: MenuBarSection.Name.allCases)
+                    await imageCache.updateCacheWithoutChecks(sections: configurations.map(\.identifier))
                 }
             }
         }
@@ -181,10 +181,10 @@ final class AppState: ObservableObject {
     func performSetup() {
         configureCancellables()
         permissionsManager.stopAllChecks()
+        settingsManager.performSetup()
         menuBarManager.performSetup()
         appearanceManager.performSetup()
         eventManager.performSetup()
-        settingsManager.performSetup()
         itemManager.performSetup()
         imageCache.performSetup()
         updatesManager.performSetup()

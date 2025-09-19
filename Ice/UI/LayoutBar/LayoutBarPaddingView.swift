@@ -100,11 +100,18 @@ final class LayoutBarPaddingView: NSView {
                 // dragging source is the only view in the layout bar, so we
                 // need to find a target item
                 let items = MenuBarItem.getMenuBarItems(onScreenOnly: false, activeSpaceOnly: true)
-                let targetItem: MenuBarItem? = switch section.name {
-                case .visible: nil // visible section always has more than 1 item
-                case .hidden: items.first { $0.info == .hiddenControlItem }
-                case .alwaysHidden: items.first { $0.info == .alwaysHiddenControlItem }
-                }
+                let targetItem: MenuBarItem? = {
+                    switch section.identifier {
+                    case .visible:
+                        nil // visible section always has more than 1 item
+                    case .hidden:
+                        items.first { $0.info == .hiddenControlItem }
+                    case .alwaysHidden:
+                        items.first { $0.info == .alwaysHiddenControlItem }
+                    default:
+                        nil
+                    }
+                }()
                 if let targetItem {
                     move(item: draggingSource.item, to: .leftOfItem(targetItem))
                 } else {

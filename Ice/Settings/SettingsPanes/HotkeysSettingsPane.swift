@@ -52,11 +52,11 @@ struct HotkeysSettingsPane: View {
     }
 
     @ViewBuilder
-    private func hotkeyRecorder(forSection name: MenuBarSection.Name) -> some View {
-        if appState.menuBarManager.section(withName: name)?.isEnabled == true {
-            if case .hidden = name {
+    private func hotkeyRecorder(forSection identifier: MenuBarSectionID) -> some View {
+        if appState.menuBarManager.section(withID: identifier)?.isEnabled == true {
+            if identifier == .hidden {
                 hotkeyRecorder(forAction: .toggleHiddenSection)
-            } else if case .alwaysHidden = name {
+            } else if identifier == .alwaysHidden {
                 hotkeyRecorder(forAction: .toggleAlwaysHiddenSection)
             }
         }

@@ -11,7 +11,7 @@ import SwiftUI
 final class IceBarPanel: NSPanel {
     private weak var appState: AppState?
 
-    private(set) var currentSection: MenuBarSection.Name?
+    private(set) var currentSection: MenuBarSectionID?
 
     private lazy var colorManager = IceBarColorManager(iceBarPanel: self)
 
@@ -55,7 +55,7 @@ final class IceBarPanel: NSPanel {
         .store(in: &c)
 
         if
-            let section = appState?.menuBarManager.section(withName: .hidden),
+            let section = appState?.menuBarManager.section(withID: .hidden),
             let window = section.controlItem.window
         {
             window.publisher(for: \.frame)
@@ -135,7 +135,7 @@ final class IceBarPanel: NSPanel {
 
                 guard
                     lowerBound <= upperBound,
-                    let section = appState.menuBarManager.section(withName: .visible),
+                    let section = appState.menuBarManager.section(withID: .visible),
                     let windowID = section.controlItem.windowID,
                     // Bridging.getWindowFrame is more reliable than ControlItem.windowFrame,
                     // i.e. if the control item is offscreen.
@@ -151,7 +151,7 @@ final class IceBarPanel: NSPanel {
         setFrameOrigin(getOrigin(for: appState.settingsManager.generalSettingsManager.iceBarLocation))
     }
 
-    func show(section: MenuBarSection.Name, on screen: NSScreen) async {
+    func show(section: MenuBarSectionID, on screen: NSScreen) async {
         guard let appState else {
             return
         }
@@ -200,7 +200,7 @@ private final class IceBarHostingView: NSHostingView<AnyView> {
         appState: AppState,
         colorManager: IceBarColorManager,
         screen: NSScreen,
-        section: MenuBarSection.Name,
+        section: MenuBarSectionID,
         closePanel: @escaping () -> Void
     ) {
         super.init(
@@ -241,7 +241,7 @@ private struct IceBarContentView: View {
     @State private var scrollIndicatorsFlashTrigger = 0
 
     let screen: NSScreen
-    let section: MenuBarSection.Name
+    let section: MenuBarSectionID
     let closePanel: () -> Void
 
     private var items: [MenuBarItem] {

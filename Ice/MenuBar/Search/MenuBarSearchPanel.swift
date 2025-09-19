@@ -175,7 +175,7 @@ private struct MenuBarSearchContentView: View {
     private typealias ListItem = SectionedListItem<ItemID>
 
     private enum ItemID: Hashable {
-        case header(MenuBarSection.Name)
+        case header(MenuBarSectionID)
         case item(MenuBarItemInfo)
     }
 
@@ -254,21 +254,25 @@ private struct MenuBarSearchContentView: View {
     }
 
     private func updateDisplayedItems() {
-        let searchItems: [(listItem: ListItem, title: String)] = MenuBarSection.Name.allCases.reduce(into: []) { items, section in
-            if itemManager.appState?.menuBarManager.section(withName: section)?.isEnabled == false {
+        let configurations = itemManager.appState?.settingsManager.menuBarFoldersSettingsManager.configurations
+            ?? MenuBarFolderConfiguration.legacyPresets
+
+        let searchItems: [(listItem: ListItem, title: String)] = configurations.reduce(into: []) { items, configuration in
+            let identifier = configuration.identifier
+            if itemManager.appState?.menuBarManager.section(withID: identifier)?.isEnabled == false {
                 return
             }
 
-            let headerItem = ListItem.header(id: .header(section)) {
-                Text(section.displayString)
+            let headerItem = ListItem.header(id: .header(identifier)) {
+                Text(configuration.displayString)
                     .fontWeight(.semibold)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.vertical, 10)
             }
-            items.append((headerItem, section.displayString))
+            items.append((headerItem, configuration.displayString))
 
-            for item in itemManager.itemCache.managedItems(for: section).reversed() {
+            for item in itemManager.itemCache.managedItems(for: identifier).reversed() {
                 let listItem = ListItem.item(id: .item(item.info)) {
                     performAction(for: item)
                 } content: {

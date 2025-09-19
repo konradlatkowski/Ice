@@ -43,8 +43,8 @@ struct MenuBarLayoutSettingsPane: View {
     @ViewBuilder
     private var layoutBars: some View {
         VStack(spacing: 25) {
-            ForEach(MenuBarSection.Name.allCases, id: \.self) { section in
-                layoutBar(for: section)
+            ForEach(appState.settingsManager.menuBarFoldersSettingsManager.configurations, id: \.identifier) { configuration in
+                layoutBar(for: configuration)
             }
         }
     }
@@ -72,13 +72,13 @@ struct MenuBarLayoutSettingsPane: View {
     }
 
     @ViewBuilder
-    private func layoutBar(for section: MenuBarSection.Name) -> some View {
+    private func layoutBar(for configuration: MenuBarFolderConfiguration) -> some View {
         if
-            let section = appState.menuBarManager.section(withName: section),
+            let section = appState.menuBarManager.section(withID: configuration.identifier),
             section.isEnabled
         {
             VStack(alignment: .leading, spacing: 4) {
-                Text("\(section.name.displayString) Section")
+                Text("\(section.displayString) Section")
                     .font(.system(size: 14))
                     .padding(.leading, 2)
 
