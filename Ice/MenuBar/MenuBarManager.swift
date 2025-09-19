@@ -73,11 +73,8 @@ final class MenuBarManager: ObservableObject {
             return
         }
 
-        sections = [
-            MenuBarSection(name: .visible, appState: appState),
-            MenuBarSection(name: .hidden, appState: appState),
-            MenuBarSection(name: .alwaysHidden, appState: appState),
-        ]
+        let configurations = appState.settingsManager.menuBarFoldersSettingsManager.configurations
+        sections = configurations.map { MenuBarSection(configuration: $0, appState: appState) }
     }
 
     /// Configures the internal observers for the manager.
@@ -96,7 +93,7 @@ final class MenuBarManager: ObservableObject {
             .store(in: &c)
 
         if
-            let hiddenSection = section(withName: .alwaysHidden),
+            let hiddenSection = section(withID: .alwaysHidden),
             let window = hiddenSection.controlItem.window
         {
             window.publisher(for: \.frame)
@@ -123,7 +120,7 @@ final class MenuBarManager: ObservableObject {
                     let self,
                     let appState,
                     case .focusedApp = appState.settingsManager.generalSettingsManager.rehideStrategy,
-                    let hiddenSection = section(withName: .hidden),
+                    let hiddenSection = section(withID: .hidden),
                     !appState.eventManager.isMouseInsideMenuBar
                 {
                     Task {
@@ -190,7 +187,7 @@ final class MenuBarManager: ObservableObject {
 
                     // Filter the items down according to the currently enabled/shown sections.
                     if
-                        let alwaysHiddenSection = section(withName: .alwaysHidden),
+                        let alwaysHiddenSection = section(withID: .alwaysHidden),
                         alwaysHiddenSection.isEnabled
                     {
                         if alwaysHiddenSection.controlItem.state == .hideItems {
@@ -391,9 +388,9 @@ final class MenuBarManager: ObservableObject {
         panel.showAppearanceEditorPopover()
     }
 
-    /// Returns the menu bar section with the given name.
-    func section(withName name: MenuBarSection.Name) -> MenuBarSection? {
-        sections.first { $0.name == name }
+    /// Returns the menu bar section with the given identifier.
+    func section(withID identifier: MenuBarSectionID) -> MenuBarSection? {
+        sections.first { $0.identifier == identifier }
     }
 }
 

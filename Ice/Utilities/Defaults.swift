@@ -171,6 +171,10 @@ extension Defaults {
 
         case menuBarAppearanceConfigurationV2 = "MenuBarAppearanceConfigurationV2"
 
+        // MARK: Menu Bar Folder Settings
+
+        case menuBarFolders = "MenuBarFolders"
+
         // MARK: Ice Bar Settings
 
         case iceBarLocation = "IceBarLocation"

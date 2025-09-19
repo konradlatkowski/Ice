@@ -98,7 +98,7 @@ final class EventManager {
         var c = Set<AnyCancellable>()
 
         if let appState {
-            if let hiddenSection = appState.menuBarManager.section(withName: .hidden) {
+            if let hiddenSection = appState.menuBarManager.section(withID: .hidden) {
                 // In fullscreen mode, the menu bar slides down from the top on hover. Observe
                 // the frame of the hidden section's control item, which we know will always be
                 // in the menu bar, and run the show-on-hover check when it changes.
@@ -164,11 +164,11 @@ extension EventManager {
                 NSEvent.modifierFlags == .option,
                 appState.settingsManager.advancedSettingsManager.canToggleAlwaysHiddenSection
             {
-                if let alwaysHiddenSection = appState.menuBarManager.section(withName: .alwaysHidden) {
+                if let alwaysHiddenSection = appState.menuBarManager.section(withID: .alwaysHidden) {
                     alwaysHiddenSection.toggle()
                 }
             } else {
-                if let hiddenSection = appState.menuBarManager.section(withName: .hidden) {
+                if let hiddenSection = appState.menuBarManager.section(withID: .hidden) {
                     hiddenSection.toggle()
                 }
             }
@@ -186,7 +186,7 @@ extension EventManager {
             return
         }
 
-        if let visibleSection = appState.menuBarManager.section(withName: .visible) {
+        if let visibleSection = appState.menuBarManager.section(withID: .visible) {
             guard event.window !== visibleSection.controlItem.window else {
                 return
             }
@@ -359,7 +359,7 @@ extension EventManager {
         }
 
         // Only continue if we have a hidden section (we should).
-        guard let hiddenSection = appState.menuBarManager.section(withName: .hidden) else {
+        guard let hiddenSection = appState.menuBarManager.section(withID: .hidden) else {
             return
         }
 
@@ -414,7 +414,7 @@ extension EventManager {
         }
 
         // Only continue if we have a hidden section (we should).
-        guard let hiddenSection = appState.menuBarManager.section(withName: .hidden) else {
+        guard let hiddenSection = appState.menuBarManager.section(withID: .hidden) else {
             return
         }
 
@@ -540,7 +540,7 @@ extension EventManager {
     var isMouseInsideIceIcon: Bool {
         guard
             let appState,
-            let visibleSection = appState.menuBarManager.section(withName: .visible),
+            let visibleSection = appState.menuBarManager.section(withID: .visible),
             let iceIconFrame = visibleSection.controlItem.windowFrame,
             let mouseLocation = MouseCursor.locationAppKit
         else {

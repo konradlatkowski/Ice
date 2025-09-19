@@ -12,19 +12,17 @@ final class MenuBarItemManager: ObservableObject {
     /// Cache for menu bar items.
     struct ItemCache: Hashable {
         /// All cached menu bar items, keyed by section.
-        private var items = [MenuBarSection.Name: [MenuBarItem]]()
+        private var items = [MenuBarSectionID: [MenuBarItem]]()
 
         /// All cached menu bar items.
         var allItems: [MenuBarItem] {
-            MenuBarSection.Name.allCases.reduce(into: []) { result, section in
-                result.append(contentsOf: self[section])
-            }
+            items.values.flatMap { $0 }
         }
 
         /// The cached menu bar items managed by Ice.
         var managedItems: [MenuBarItem] {
-            MenuBarSection.Name.allCases.reduce(into: []) { result, section in
-                result.append(contentsOf: managedItems(for: section))
+            items.reduce(into: []) { result, element in
+                result.append(contentsOf: managedItems(for: element.key))
             }
         }
 
@@ -34,7 +32,7 @@ final class MenuBarItemManager: ObservableObject {
         }
 
         /// Returns the cached menu bar items managed by Ice for the given section.
-        func managedItems(for section: MenuBarSection.Name) -> [MenuBarItem] {
+        func managedItems(for section: MenuBarSectionID) -> [MenuBarItem] {
             self[section].filter { item in
                 // Filter out items that can't be hidden.
                 guard item.canBeHidden else {
@@ -53,7 +51,7 @@ final class MenuBarItemManager: ObservableObject {
         }
 
         /// Returns the name of the section for the given menu bar item.
-        func section(for item: MenuBarItem) -> MenuBarSection.Name? {
+        func section(for item: MenuBarItem) -> MenuBarSectionID? {
             for (section, items) in self.items where items.contains(where: { $0.info == item.info }) {
                 return section
             }
@@ -61,7 +59,7 @@ final class MenuBarItemManager: ObservableObject {
         }
 
         /// Accesses the items in the given section.
-        subscript(section: MenuBarSection.Name) -> [MenuBarItem] {
+        subscript(section: MenuBarSectionID) -> [MenuBarItem] {
             get { items[section, default: []] }
             set { items[section] = newValue }
         }

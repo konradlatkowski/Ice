@@ -21,6 +21,7 @@ extension MigrationManager {
 
         do {
             try performAll(blocks: [
+                manager.migrateMenuBarFolders,
                 manager.migrate0_8_0,
                 manager.migrate0_10_0,
             ])
@@ -47,6 +48,20 @@ extension MigrationManager {
 
     private static func logError(_ error: any Error) {
         Logger.migration.error("Migration failed with error: \(error)")
+    }
+}
+
+// MARK: - Menu Bar Folder Migration
+
+extension MigrationManager {
+    /// Populates the menu bar folder store with legacy defaults when missing.
+    private func migrateMenuBarFolders() throws {
+        guard Defaults.data(forKey: .menuBarFolders) == nil else {
+            return
+        }
+
+        let data = try encoder.encode(MenuBarFolderConfiguration.legacyPresets)
+        Defaults.set(data, forKey: .menuBarFolders)
     }
 }
 
@@ -87,9 +102,10 @@ extension MigrationManager {
         // get the hotkey data from the hidden and always-hidden sections,
         // if available, and create equivalent key combinations to assign
         // to the corresponding hotkeys
-        for name: MenuBarSection.Name in [.hidden, .alwaysHidden] {
+        for identifier in [MenuBarSectionID.hidden, .alwaysHidden] {
             guard
-                let sectionDict = sectionsArray.first(where: { $0["name"] as? String == name.deprecatedRawValue }),
+                let legacyName = identifier.deprecatedRawValue,
+                let sectionDict = sectionsArray.first(where: { $0["name"] as? String == legacyName }),
                 let hotkeyDict = sectionDict["hotkey"] as? [String: Int],
                 let key = hotkeyDict["key"],
                 let modifiers = hotkeyDict["modifiers"]
@@ -101,14 +117,17 @@ extension MigrationManager {
                 modifiers: Modifiers(rawValue: modifiers)
             )
             let hotkeySettingsManager = appState.settingsManager.hotkeySettingsManager
-            if case .hidden = name {
+            switch identifier {
+            case .hidden:
                 if let hotkey = hotkeySettingsManager.hotkey(withAction: .toggleHiddenSection) {
                     hotkey.keyCombination = keyCombination
                 }
-            } else if case .alwaysHidden = name {
+            case .alwaysHidden:
                 if let hotkey = hotkeySettingsManager.hotkey(withAction: .toggleAlwaysHiddenSection) {
                     hotkey.keyCombination = keyCombination
                 }
+            default:
+                break
             }
         }
     }
@@ -130,9 +149,10 @@ extension MigrationManager {
 
         var newSectionsArray = [[String: Any]]()
 
-        for name in MenuBarSection.Name.allCases {
+        for configuration in MenuBarFolderConfiguration.legacyPresets {
             guard
-                var sectionDict = sectionsArray.first(where: { $0["name"] as? String == name.deprecatedRawValue }),
+                let legacyName = configuration.identifier.deprecatedRawValue,
+                var sectionDict = sectionsArray.first(where: { $0["name"] as? String == legacyName }),
                 var controlItemDict = sectionDict["controlItem"] as? [String: Any],
                 // remove the "autosaveName" key from the dictionary
                 let autosaveName = controlItemDict.removeValue(forKey: "autosaveName") as? String
@@ -140,14 +160,7 @@ extension MigrationManager {
                 continue
             }
 
-            let identifier = switch name {
-            case .visible:
-                ControlItem.Identifier.iceIcon.deprecatedRawValue
-            case .hidden:
-                ControlItem.Identifier.hidden.deprecatedRawValue
-            case .alwaysHidden:
-                ControlItem.Identifier.alwaysHidden.deprecatedRawValue
-            }
+            let identifier = configuration.controlItemKind.controlItemIdentifier.deprecatedRawValue
 
             // add the "identifier" key to the dictionary
             controlItemDict["identifier"] = identifier
@@ -400,14 +413,15 @@ private extension ControlItem.Identifier {
     }
 }
 
-// MARK: - MenuBarSection.Name Extension
+// MARK: - MenuBarSectionID Extension
 
-private extension MenuBarSection.Name {
-    var deprecatedRawValue: String {
+private extension MenuBarSectionID {
+    var deprecatedRawValue: String? {
         switch self {
         case .visible: "Visible"
         case .hidden: "Hidden"
         case .alwaysHidden: "Always Hidden"
+        default: nil
         }
     }
 }

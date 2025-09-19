@@ -94,7 +94,7 @@ final class LayoutBarContainer: NSView {
                     guard let self else {
                         return
                     }
-                    setArrangedViews(items: cache.managedItems(for: section.name))
+                    setArrangedViews(items: cache.managedItems(for: section.identifier))
                 }
                 .store(in: &c)
 

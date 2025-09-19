@@ -20,7 +20,7 @@ enum HotkeyAction: String, Codable, CaseIterable {
     func perform(appState: AppState) async {
         switch self {
         case .toggleHiddenSection:
-            guard let section = appState.menuBarManager.section(withName: .hidden) else {
+            guard let section = appState.menuBarManager.section(withID: .hidden) else {
                 return
             }
             section.toggle()
@@ -29,7 +29,7 @@ enum HotkeyAction: String, Codable, CaseIterable {
                 appState.preventShowOnHover()
             }
         case .toggleAlwaysHiddenSection:
-            guard let section = appState.menuBarManager.section(withName: .alwaysHidden) else {
+            guard let section = appState.menuBarManager.section(withID: .alwaysHidden) else {
                 return
             }
             section.toggle()

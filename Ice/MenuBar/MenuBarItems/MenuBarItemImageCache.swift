@@ -82,7 +82,7 @@ final class MenuBarItemImageCache: ObservableObject {
     /// Returns a Boolean value that indicates whether caching menu bar items failed for
     /// the given section.
     @MainActor
-    func cacheFailed(for section: MenuBarSection.Name) -> Bool {
+    func cacheFailed(for section: MenuBarSectionID) -> Bool {
         guard ScreenCapture.cachedCheckPermissions() else {
             return true
         }
@@ -99,7 +99,7 @@ final class MenuBarItemImageCache: ObservableObject {
 
     /// Captures the images of the current menu bar items and returns a dictionary containing
     /// the images, keyed by the current menu bar item infos.
-    func createImages(for section: MenuBarSection.Name, screen: NSScreen) async -> [MenuBarItemInfo: CGImage] {
+    func createImages(for section: MenuBarSectionID, screen: NSScreen) async -> [MenuBarItemInfo: CGImage] {
         guard let appState else {
             return [:]
         }
@@ -190,7 +190,7 @@ final class MenuBarItemImageCache: ObservableObject {
     }
 
     /// Updates the cache for the given sections, without checking whether caching is necessary.
-    func updateCacheWithoutChecks(sections: [MenuBarSection.Name]) async {
+    func updateCacheWithoutChecks(sections: [MenuBarSectionID]) async {
         guard
             let appState,
             let screen = NSScreen.main
@@ -206,7 +206,8 @@ final class MenuBarItemImageCache: ObservableObject {
             }
             let sectionImages = await createImages(for: section, screen: screen)
             guard !sectionImages.isEmpty else {
-                Logger.imageCache.warning("Update image cache failed for \(section.logString)")
+                let logString = configuration(for: section)?.logString ?? "section \(section.rawValue)"
+                Logger.imageCache.warning("Update image cache failed for \(logString)")
                 continue
             }
             newImages.merge(sectionImages) { (_, new) in new }
@@ -221,7 +222,7 @@ final class MenuBarItemImageCache: ObservableObject {
     }
 
     /// Updates the cache for the given sections, if necessary.
-    func updateCache(sections: [MenuBarSection.Name]) async {
+    func updateCache(sections: [MenuBarSectionID]) async {
         guard let appState else {
             return
         }
@@ -267,9 +268,9 @@ final class MenuBarItemImageCache: ObservableObject {
         let isSearchPresented = await appState.navigationState.isSearchPresented
         let isSettingsPresented = await appState.navigationState.isSettingsPresented
 
-        var sectionsNeedingDisplay = [MenuBarSection.Name]()
+        var sectionsNeedingDisplay = [MenuBarSectionID]()
         if isSettingsPresented || isSearchPresented {
-            sectionsNeedingDisplay = MenuBarSection.Name.allCases
+            sectionsNeedingDisplay = allSectionIdentifiers()
         } else if
             isIceBarPresented,
             let section = await appState.menuBarManager.iceBarPanel.currentSection
@@ -278,6 +279,20 @@ final class MenuBarItemImageCache: ObservableObject {
         }
 
         await updateCache(sections: sectionsNeedingDisplay)
+    }
+
+    private func allSectionIdentifiers() -> [MenuBarSectionID] {
+        if let configurations = appState?.settingsManager.menuBarFoldersSettingsManager.configurations {
+            return configurations.map(\.identifier)
+        }
+        return MenuBarFolderConfiguration.legacyPresets.map(\.identifier)
+    }
+
+    private func configuration(for identifier: MenuBarSectionID) -> MenuBarFolderConfiguration? {
+        if let configuration = appState?.settingsManager.menuBarFoldersSettingsManager.configurations.first(where: { $0.identifier == identifier }) {
+            return configuration
+        }
+        return MenuBarFolderConfiguration.legacyPresets.first { $0.identifier == identifier }
     }
 }
 

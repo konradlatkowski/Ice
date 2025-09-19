@@ -154,9 +154,14 @@ final class ControlItem {
                     return
                 }
                 if isVisible {
-                    statusItem.length = switch section.name {
+                    statusItem.length = switch section.identifier {
                     case .visible: Lengths.standard
                     case .hidden, .alwaysHidden:
+                        switch state {
+                        case .hideItems: Lengths.expanded
+                        case .showItems: Lengths.standard
+                        }
+                    default:
                         switch state {
                         case .hideItems: Lengths.expanded
                         case .showItems: Lengths.standard
@@ -195,10 +200,11 @@ final class ControlItem {
 
                 let manager = appState.settingsManager.hotkeySettingsManager
 
-                let hotkey: Hotkey? = switch section.name {
+                let hotkey: Hotkey? = switch section.identifier {
                 case .visible: nil
                 case .hidden: manager.hotkey(withAction: .toggleHiddenSection)
                 case .alwaysHidden: manager.hotkey(withAction: .toggleAlwaysHiddenSection)
+                default: nil
                 }
 
                 guard let hotkey else {
@@ -339,7 +345,7 @@ final class ControlItem {
             return
         }
 
-        switch section.name {
+        switch section.identifier {
         case .visible:
             isVisible = true
             // Enable the cell, as it may have been previously disabled.
@@ -375,14 +381,18 @@ final class ControlItem {
                 // Enable the cell, as it may have been previously disabled.
                 button.cell?.isEnabled = true
                 // Set the image based on the section name and the hiding state.
-                switch section.name {
+                switch section.identifier {
                 case .hidden:
                     button.image = ControlItemImage.builtin(.chevronLarge).nsImage(for: appState)
                 case .alwaysHidden:
                     button.image = ControlItemImage.builtin(.chevronSmall).nsImage(for: appState)
                 case .visible: break
+                default:
+                    button.image = nil
                 }
             }
+        default:
+            isVisible = true
         }
     }
 
@@ -402,7 +412,7 @@ final class ControlItem {
                 NSEvent.modifierFlags == .option,
                 appState.settingsManager.advancedSettingsManager.canToggleAlwaysHiddenSection
             {
-                if let alwaysHiddenSection = appState.menuBarManager.section(withName: .alwaysHidden) {
+                if let alwaysHiddenSection = appState.menuBarManager.section(withID: .alwaysHidden) {
                     alwaysHiddenSection.toggle()
                 }
             } else {
@@ -452,23 +462,23 @@ final class ControlItem {
         menu.addItem(.separator())
 
         // Add menu items to toggle the hidden and always-hidden sections.
-        let sectionNames: [MenuBarSection.Name] = [.hidden, .alwaysHidden]
-        for name in sectionNames {
+        let sectionIDs: [MenuBarSectionID] = [.hidden, .alwaysHidden]
+        for identifier in sectionIDs {
             guard
-                let section = appState.menuBarManager.section(withName: name),
+                let section = appState.menuBarManager.section(withID: identifier),
                 section.controlItem.isAddedToMenuBar
             else {
                 // Section doesn't exist, or is disabled.
                 continue
             }
             let item = NSMenuItem(
-                title: "\(section.isHidden ? "Show" : "Hide") the \(name.displayString) Section",
+                title: "\(section.isHidden ? "Show" : "Hide") the \(section.displayString) Section",
                 action: #selector(toggleMenuBarSection),
                 keyEquivalent: ""
             )
             item.target = self
             Self.sectionStorage.weakSet(section, for: item)
-            switch name {
+            switch identifier {
             case .visible:
                 break
             case .hidden:
@@ -487,6 +497,8 @@ final class ControlItem {
                     item.keyEquivalent = keyCombination.key.keyEquivalent
                     item.keyEquivalentModifierMask = keyCombination.modifiers.nsEventFlags
                 }
+            default:
+                break
             }
             menu.addItem(item)
         }
